@@ -1,0 +1,518 @@
+Index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI App Builder Studio</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --border: #2d3748;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top Navbar */
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .badge { background: rgba(59,130,246,0.18); color: #60a5fa; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: #374151; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: var(--green); border-color: var(--green); color: #042f2e; }
+    button.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Main Workspace */
+    .workspace { display: flex; flex: 1; overflow: hidden; }
+
+    /* Left Panel: Prompt & Chat */
+    .sidebar {
+      width: 360px;
+      min-width: 280px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .templates {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .chip {
+      white-space: nowrap;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #93c5fd; }
+
+    #chat-log {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; max-width: 88%; }
+    .msg.ai { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); max-width: 92%; }
+    .msg.err { align-self: flex-start; background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: #fecaca; }
+
+    .prompt-box {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      height: 82px;
+      resize: none;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .prompt-footer { display: flex; justify-content: space-between; align-items: center; }
+    .status-text { font-size: 11px; color: var(--muted); }
+
+    /* Right Panel: Preview & Code */
+    .stage { flex: 1; display: flex; flex-direction: column; background: #0f172a; overflow: hidden; }
+    .stage-bar {
+      height: 44px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .viewport-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    iframe#preview {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      transition: width 0.2s ease;
+    }
+    iframe#preview.mobile {
+      width: 390px;
+      max-width: 100%;
+      height: 96%;
+      border-radius: 22px;
+      border: 6px solid #334155;
+    }
+    #code-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      background: #020617;
+      color: #a5f3fc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow: auto;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    /* Settings Modal */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%; max-width: 440px;
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal h3 { font-size: 16px; }
+    .modal label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 9px 10px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .modal p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .modal a { color: #60a5fa; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 820px) {
+      .workspace { flex-direction: column; }
+      .sidebar { width: 100%; height: 46%; border-right: none; border-bottom: 1px solid var(--border); }
+      .stage { height: 54%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>AI App Builder</span>
+      <span class="badge">Live IDE</span>
+    </div>
+    <div class="header-actions">
+      <button id="settings-btn">API Key</button>
+      <button id="reset-btn" class="danger">New App</button>
+      <button id="copy-btn">Copy Code</button>
+      <button id="download-btn" class="success">Download HTML</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="templates">
+        <span class="chip" data-prompt="Build a sleek expense tracker app with categories, charts, and localStorage persistence.">Expense Tracker</span>
+        <span class="chip" data-prompt="Build a scientific calculator with dark mode, calculation history, and keyboard support.">Calculator</span>
+        <span class="chip" data-prompt="Build a Pomodoro focus timer with custom durations, task list, and sound alerts.">Focus Timer</span>
+        <span class="chip" data-prompt="Build a Tic-Tac-Toe game with an unbeatable AI opponent and score tracker.">Tic-Tac-Toe AI</span>
+      </div>
+
+      <div id="chat-log">
+        <div class="msg ai">Describe any app you want to build. I will write the complete HTML, CSS, and JavaScript and run it live on the right.
+
+First, click "API Key" above and paste your free Google AI Studio key.</div>
+      </div>
+
+      <div class="prompt-box">
+        <textarea id="prompt-input" placeholder="Example: Build a daily habit tracker with streaks, dark theme, and local storage..."></textarea>
+        <div class="prompt-footer">
+          <span class="status-text" id="status-text">Ready</span>
+          <button id="generate-btn" class="primary">Build App</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Stage -->
+    <main class="stage">
+      <div class="stage-bar">
+        <div class="tabs">
+          <button class="tab active" id="tab-preview">Live Preview</button>
+          <button class="tab" id="tab-code">Source Code</button>
+        </div>
+        <div class="tabs">
+          <button id="view-desktop" class="tab active">Desktop</button>
+          <button id="view-mobile" class="tab">Mobile</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <iframe id="preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>
+        <textarea id="code-view" spellcheck="false"></textarea>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h3>Gemini API Settings</h3>
+      <div>
+        <label for="api-key-input">Google AI Studio API Key</label>
+        <input type="password" id="api-key-input" placeholder="AIzaSy..." />
+      </div>
+      <div>
+        <label for="model-select">Model</label>
+        <select id="model-select">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Fast & Free Tier)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Complex Apps)</option>
+        </select>
+      </div>
+      <p>
+        Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>.
+        Your key is stored only in your browser's localStorage.
+      </p>
+      <div class="modal-actions">
+        <button id="close-modal">Cancel</button>
+        <button id="save-settings" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `You are an expert full-stack frontend engineer.
+When the user describes an application or requests changes:
+1. Return ONLY a complete, production-ready, single-file HTML document (including inline <style> and <script>).
+2. Make the UI modern, responsive (mobile + desktop friendly), visually polished, and fully interactive.
+3. Use localStorage for data persistence where appropriate.
+4. Do NOT include any explanation outside the HTML code block. Wrap the output in \`\`\`html ... \`\`\`.`;
+
+    let apiKey = localStorage.getItem('builder_gemini_key') || '';
+    let modelName = localStorage.getItem('builder_gemini_model') || 'gemini-2.5-flash';
+    let currentCode = '';
+    let chatHistory = [];
+
+    const chatLog = document.getElementById('chat-log');
+    const promptInput = document.getElementById('prompt-input');
+    const generateBtn = document.getElementById('generate-btn');
+    const statusText = document.getElementById('status-text');
+    const preview = document.getElementById('preview');
+    const codeView = document.getElementById('code-view');
+    const modalBg = document.getElementById('modal-bg');
+    const apiKeyInput = document.getElementById('api-key-input');
+    const modelSelect = document.getElementById('model-select');
+
+    // Initial welcome screen inside iframe
+    function renderPlaceholder() {
+      preview.srcdoc = `<!DOCTYPE html><html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#94a3b8;font-family:sans-serif;text-align:center;padding:20px;">
+        <div><h2 style="color:#f8fafc;margin-bottom:8px;">Live Preview Ready</h2><p>Enter a prompt on the left to generate and run your app here.</p></div>
+      </body></html>`;
+    }
+    renderPlaceholder();
+
+    function addMsg(text, type = 'ai') {
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return div;
+    }
+
+    function extractHTML(raw) {
+      const match = raw.match(/```html\s*([\s\S]*?)```/i) || raw.match(/```\s*([\s\S]*?)```/i);
+      if (match) return match[1].trim();
+      const idx = raw.search(/<!DOCTYPE html|<html/i);
+      return idx !== -1 ? raw.slice(idx).trim() : raw.trim();
+    }
+
+    function updateApp(html) {
+      currentCode = html;
+      preview.srcdoc = html;
+      codeView.value = html;
+    }
+
+    // Live manual code editing
+    codeView.addEventListener('input', () => {
+      currentCode = codeView.value;
+      preview.srcdoc = currentCode;
+    });
+
+    async function buildApp() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      if (!apiKey) {
+        modalBg.style.display = 'flex';
+        addMsg('Please save your Gemini API key first.', 'err');
+        return;
+      }
+
+      addMsg(prompt, 'user');
+      promptInput.value = '';
+      generateBtn.disabled = true;
+      statusText.textContent = 'Generating app...';
+
+      const userTurnText = currentCode
+        ? `Current app HTML:\n\`\`\`html\n${currentCode}\n\`\`\`\n\nUser request: ${prompt}\nUpdate the complete HTML file accordingly.`
+        : `Build this application: ${prompt}`;
+
+      chatHistory.push({ role: 'user', parts: [{ text: userTurnText }] });
+      // Keep context compact (last 6 turns)
+      if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents: chatHistory,
+              generationConfig: { temperature: 0.4 }
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
+        }
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!rawText) throw new Error('Empty response from Gemini API.');
+
+        const html = extractHTML(rawText);
+        updateApp(html);
+        chatHistory.push({ role: 'model', parts: [{ text: 'Updated the application.' }] });
+        addMsg('App built and loaded in Live Preview. Ask for any edits or click "Download HTML".', 'ai');
+        statusText.textContent = 'Done';
+      } catch (err) {
+        chatHistory.pop();
+        addMsg(`Error: ${err.message}`, 'err');
+        statusText.textContent = 'Failed';
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    // Events
+    generateBtn.addEventListener('click', buildApp);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) buildApp();
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        promptInput.value = chip.dataset.prompt;
+        promptInput.focus();
+      });
+    });
+
+    // Tabs
+    const tabPreview = document.getElementById('tab-preview');
+    const tabCode = document.getElementById('tab-code');
+    tabPreview.onclick = () => {
+      tabPreview.classList.add('active');
+      tabCode.classList.remove('active');
+      preview.style.display = 'block';
+      codeView.style.display = 'none';
+    };
+    tabCode.onclick = () => {
+      tabCode.classList.add('active');
+      tabPreview.classList.remove('active');
+      preview.style.display = 'none';
+      codeView.style.display = 'block';
+    };
+
+    // Viewport toggle
+    const viewDesktop = document.getElementById('view-desktop');
+    const viewMobile = document.getElementById('view-mobile');
+    viewDesktop.onclick = () => {
+      viewDesktop.classList.add('active');
+      viewMobile.classList.remove('active');
+      preview.classList.remove('mobile');
+    };
+    viewMobile.onclick = () => {
+      viewMobile.classList.add('active');
+      viewDesktop.classList.remove('active');
+      preview.classList.add('mobile');
+    };
+
+    // Settings Modal
+    document.getElementById('settings-btn').onclick = () => {
+      apiKeyInput.value = apiKey;
+      modelSelect.value = modelName;
+      modalBg.style.display = 'flex';
+    };
+    document.getElementById('close-modal').onclick = () => modalBg.style.display = 'none';
+    document.getElementById('save-settings').onclick = () => {
+      apiKey = apiKeyInput.value.trim();
+      modelName = modelSelect.value;
+      localStorage.setItem('builder_gemini_key', apiKey);
+      localStorage.setItem('builder_gemini_model', modelName);
+      modalBg.style.display = 'none';
+      addMsg(`Settings saved (${modelName}). Ready to build!`, 'ai');
+    };
+
+    // Reset, Copy, Download
+    document.getElementById('reset-btn').onclick = () => {
+      currentCode = '';
+      chatHistory = [];
+      codeView.value = '';
+      renderPlaceholder();
+      addMsg('Started a new project.', 'ai');
+    };
+
+    document.getElementById('copy-btn').onclick = async () => {
+      if (!currentCode) return;
+      await navigator.clipboard.writeText(currentCode);
+      statusText.textContent = 'Code copied!';
+    };
+
+    document.getElementById('download-btn').onclick = () => {
+      if (!currentCode) return;
+      const blob = new Blob([currentCode], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'my-ai-app.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>
+
