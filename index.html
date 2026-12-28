@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI App Builder Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #1a233d;
+      --border: #2a3558;
+      --text: #e8ecf8;
+      --muted: #9aa7cc;
+      --accent: #6c8cff;
+      --accent-2: #22d3ee;
+      --danger: #ff6b6b;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, textarea, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border: none;
+      font-weight: 600;
+      padding: 8px 14px;
+    }
+    button.secondary { background: var(--panel-2); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 0;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    textarea#prompt {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .templates { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--danger); }
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-group { display: flex; gap: 6px; }
+    .tab.active {
+      background: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .panes {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 500px;
+    }
+    .panes.mode-preview { grid-template-columns: 1fr; }
+    .panes.mode-preview #codePane { display: none; }
+    .panes.mode-code { grid-template-columns: 1fr; }
+    .panes.mode-code #previewPane { display: none; }
+    @media (max-width: 900px) {
+      .panes { grid-template-columns: 1fr; }
+    }
+    #codePane, #previewPane {
+      display: flex;
+      flex-direction: column;
+      min-height: 400px;
+    }
+    #codePane { border-right: 1px solid var(--border); }
+    #codeOutput {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      background: #080c18;
+      color: #cfe0ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 12px;
+      resize: none;
+    }
+    iframe#preview {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+    .hint { font-size: 0.75rem; color: var(--muted); line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> AI App Builder Studio</div>
+    <div class="controls">
+      <select id="provider" aria-label="AI Provider">
+        <option value="gemini">Gemini 2.5 Flash</option>
+        <option value="openai">OpenAI GPT-4o Mini</option>
+        <option value="anthropic">Claude 3.5 Sonnet</option>
+        <option value="openrouter">OpenRouter (Auto)</option>
+      </select>
+      <input id="apiKey" type="password" placeholder="API Key (stored locally)" style="width: 210px;" />
+      <button class="secondary" id="saveKeyBtn" type="button">Save Key</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div>
+        <label for="modelId">Custom Model ID (optional)</label>
+        <input id="modelId" type="text" placeholder="Leave blank for default" style="width:100%;" />
+      </div>
+
+      <div>
+        <label for="prompt">Describe the web app you want to build</label>
+        <textarea id="prompt" placeholder="Example: Build a modern dark-mode Pomodoro timer with start/pause/reset buttons and a session counter."></textarea>
+      </div>
+
+      <div>
+        <label>Quick templates</label>
+        <div class="templates">
+          <button type="button" class="chip" data-tpl="Build a sleek calculator app with keyboard support and calculation history.">Calculator</button>
+          <button type="button" class="chip" data-tpl="Build a todo list app with add, complete, delete, filter, and localStorage persistence.">Todo App</button>
+          <button type="button" class="chip" data-tpl="Build an expense tracker dashboard with categories, total balance, and add/delete transactions.">Expense Tracker</button>
+          <button type="button" class="chip" data-tpl="Build a responsive portfolio landing page with hero, projects grid, and contact form.">Portfolio</button>
+        </div>
+      </div>
+
+      <button id="buildBtn" class="primary" type="button">Generate App</button>
+      <div id="status" class="status">Ready.</div>
+      <p class="hint">
+        Your API key is saved only in your browser's <code>localStorage</code> and sent directly to the selected provider. Never commit API keys to GitHub.
+      </p>
+    </aside>
+
+    <section class="workspace">
+      <div class="tabs">
+        <div class="tab-group">
+          <button type="button" class="tab active" data-mode="split">Split</button>
+          <button type="button" class="tab" data-mode="preview">Preview</button>
+          <button type="button" class="tab" data-mode="code">Code</button>
+        </div>
+        <div class="tab-group">
+          <button type="button" class="secondary" id="runBtn">Run Code</button>
+          <button type="button" class="secondary" id="copyBtn">Copy HTML</button>
+          <button type="button" class="secondary" id="downloadBtn">Download HTML</button>
+        </div>
+      </div>
+      <div id="panes" class="panes">
+        <div id="codePane">
+          <textarea id="codeOutput" spellcheck="false" aria-label="Generated HTML Code"></textarea>
+        </div>
+        <div id="previewPane">
+          <iframe id="preview" sandbox="allow-scripts allow-forms allow-modals" title="App Preview"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SYSTEM_PROMPT = "You are an expert front-end developer. Return ONLY a single complete, runnable HTML document (starting with <!DOCTYPE html> and ending with </html>) with embedded CSS and JavaScript. Do not wrap in markdown code fences or add extra commentary.";
+
+    const DEFAULTS = {
+      gemini: "gemini-2.5-flash",
+      openai: "gpt-4o-mini",
+      anthropic: "claude-3-5-sonnet-20241022",
+      openrouter: "openai/gpt-4o-mini"
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const providerEl = $("provider");
+    const apiKeyEl = $("apiKey");
+    const modelIdEl = $("modelId");
+    const promptEl = $("prompt");
+    const statusEl = $("status");
+    const codeEl = $("codeOutput");
+    const previewEl = $("preview");
+    const panesEl = $("panes");
+
+    const setStatus = (msg, cls = "") => {
+      statusEl.textContent = msg;
+      statusEl.className = "status " + cls;
+    };
+
+    const loadKey = () => {
+      const saved = localStorage.getItem("ai_builder_key_" + providerEl.value) || "";
+      apiKeyEl.value = saved;
+    };
+
+    providerEl.addEventListener("change", loadKey);
+    $("saveKeyBtn").addEventListener("click", () => {
+      localStorage.setItem("ai_builder_key_" + providerEl.value, apiKeyEl.value.trim());
+      setStatus("API key saved locally for " + providerEl.value + ".", "ok");
+    });
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        promptEl.value = btn.dataset.tpl || "";
+      });
+    });
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const mode = tab.dataset.mode;
+        panesEl.className = "panes" + (mode === "split" ? "" : " mode-" + mode);
+      });
+    });
+
+    const stripFences = (text) => {
+      let s = (text || "").trim();
+      const match = s.match(/\`\`\`(?:html)?\s*([\s\S]*?)\s*\`\`\`/i);
+      if (match) s = match[1].trim();
+      return s;
+    };
+
+    const runPreview = () => {
+      previewEl.srcdoc = codeEl.value;
+    };
+
+    $("runBtn").addEventListener("click", () => {
+      runPreview();
+      setStatus("Preview updated.", "ok");
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeEl.value);
+        setStatus("HTML copied to clipboard.", "ok");
+      } catch {
+        codeEl.select();
+        document.execCommand("copy");
+        setStatus("HTML copied.", "ok");
+      }
+    });
+
+    $("downloadBtn").addEventListener("click", () => {
+      const blob = new Blob([codeEl.value], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "generated-app.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Downloaded generated-app.html.", "ok");
+    });
+
+    async function callModel(provider, key, model, userPrompt) {
+      if (provider === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Gemini request failed");
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+
+      if (provider === "openai" || provider === "openrouter") {
+        const url = provider === "openai"
+          ? "https://api.openai.com/v1/chat/completions"
+          : "https://openrouter.ai/api/v1/chat/completions";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + key
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: userPrompt }
+            ]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "API request failed");
+        return data.choices?.[0]?.message?.content || "";
+      }
+
+      if (provider === "anthropic") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 4096,
+            system: SYSTEM_PROMPT,
+            messages: [{ role: "user", content: userPrompt }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Anthropic request failed");
+        return data.content?.[0]?.text || "";
+      }
+
+      throw new Error("Unsupported provider: " + provider);
+    }
+
+    $("buildBtn").addEventListener("click", async () => {
+      const provider = providerEl.value;
+      const key = apiKeyEl.value.trim();
+      const model = modelIdEl.value.trim() || DEFAULTS[provider];
+      const userPrompt = promptEl.value.trim();
+
+      if (!key) return setStatus("Please enter an API key first.", "err");
+      if (!userPrompt) return setStatus("Please describe the app to build.", "err");
+
+      localStorage.setItem("ai_builder_key_" + provider, key);
+      $("buildBtn").disabled = true;
+      setStatus("Generating with " + model + "...");
+
+      try {
+        const raw = await callModel(provider, key, model, userPrompt);
+        const html = stripFences(raw);
+        if (!html) throw new Error("Empty response from model.");
+        codeEl.value = html;
+        runPreview();
+        setStatus("App generated successfully with " + model + "!", "ok");
+      } catch (err) {
+        setStatus("Error: " + err.message, "err");
+      } finally {
+        $("buildBtn").disabled = false;
+      }
+    });
+
+    // Starter preview
+    codeEl.value = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><style>
+body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4f6fb;color:#111827}
+.card{background:#fff;padding:2rem;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08);text-align:center;max-width:360px}
+</style></head>
+<body><div class="card"><h1>Ready to Build</h1><p>Enter your API key, describe an app, and click <strong>Generate App</strong>.</p></div></body>
+</html>`;
+    loadKey();
+    runPreview();
+  </script>
+</body>
+</html>
